@@ -43,6 +43,9 @@ var event_index: int = 0
 var bunits: Dictionary = {}           # uid -> 播放状态
 var dmg_floats: Array = []            # [{pos, text, color, expire}]
 var battle_fx: Array = []             # 攻击弹道 / 施法光环特效
+var shake_mag: float = 0.0            # 受击屏幕震动幅度
+var banner_text: String = ""          # 开战 VS 横幅
+var hover_cell: int = -1              # 备战期悬停格
 var battle_reports_cache: Array = []
 var human_report: Dictionary = {}
 
@@ -519,8 +522,14 @@ func _input(event: InputEvent) -> void:
 			press_target = _target_at(mb.position)
 		else:
 			_pointer_release(mb.position)
-	elif event is InputEventMouseMotion and not press_target.is_empty():
+	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
+		var hc: int = -1
+		if board_view.get_global_rect().has_point(mm.position):
+			hc = _cell_at(mm.position - board_view.global_position)
+		hover_cell = hc
+		if press_target.is_empty():
+			return
 		if not drag_active and String(press_target.get("uid", "")) != "" and press_pos.distance_to(mm.position) > 6.0:
 			drag_active = true
 			drag_uid = String(press_target["uid"])
@@ -634,12 +643,15 @@ func _process(delta: float) -> void:
 			timer_label.text = "⏱ %d 秒" % maxi(0, int(ceil(prep_time_left)))
 			if prep_time_left <= 0.0:
 				_end_prep(true)
+			board_view.queue_redraw()   # 部署区呼吸脉动/悬停高亮
 		"battle":
 			battle_tick += delta * PLAYBACK_TPS
 			_advance_battle_events()
+			shake_mag = maxf(0.0, shake_mag - delta * 26.0)
 			for uv: Variant in bunits.keys():
 				var bu: Dictionary = bunits[uv]
 				bu["px"] = (bu["px"] as Vector2).lerp(bu["tx"] as Vector2, minf(1.0, delta * 9.0))
+				bu["dhp"] = lerpf(float(bu["dhp"]), float(int(bu["hp"])), minf(1.0, delta * 6.0))
 			timer_label.text = "⚔ 战斗 %0.1f 秒" % (battle_tick / 20.0)
 			board_view.queue_redraw()
 
@@ -820,6 +832,8 @@ func _end_prep(forced: bool = false) -> void:
 		_battle_finished()
 		return
 	human_is_b = int(human_report["b_pid"]) == 0 and not bool(human_report["is_ghost"])
+	var opp_pid: int = int(human_report["a_pid"]) if human_is_b else int(human_report["b_pid"])
+	banner_text = "⚔ VS " + mc.players[opp_pid].display_name + ("（幽灵）" if bool(human_report["is_ghost"]) else "")
 	battle_events = human_report.get("events", [])
 	bunits.clear()
 	dmg_floats.clear()
@@ -849,7 +863,8 @@ func _advance_battle_events() -> void:
 	dmg_floats = keep
 	var keep_fx: Array = []
 	for xv: Variant in battle_fx:
-		if battle_tick - float((xv as Dictionary)["born"]) < 10.0:
+		var fxd: Dictionary = xv
+		if battle_tick - float(fxd["born"]) < float(fxd.get("life", 10.0)):
 			keep_fx.append(xv)
 	battle_fx = keep_fx
 	if event_index >= battle_events.size() and phase_state == "battle":
@@ -865,6 +880,7 @@ func _apply_event(ev: Dictionary) -> void:
 				"ace": bool(ev.get("ace", false)), "alive": true, "def_id": String(ev.get("def_id", "")),
 				"px": _cell_px(int(ev["cell"])), "tx": _cell_px(int(ev["cell"])),
 				"flash": -1000.0, "died": -1000.0,
+				"dhp": float(int(ev["hp"])), "shield_until": -1000.0,
 			}
 			if bool(ev.get("revived", false)):
 				_add_float(int(ev["cell"]), "复活！", Color("#ffe08a"))
@@ -880,24 +896,37 @@ func _apply_event(ev: Dictionary) -> void:
 				var tgt: Dictionary = bunits[ev["target"]]
 				var from: Vector2 = atk["tx"]
 				var to: Vector2 = tgt["tx"]
-				battle_fx.append({"kind": "shot", "from": from, "to": to, "born": battle_tick, "crit": bool(ev.get("crit", false))})
-				if from.distance_to(to) > 1.0:
-					atk["px"] = (atk["px"] as Vector2) + (to - from).normalized() * 7.0
+				var crit: bool = bool(ev.get("crit", false))
+				var dist: float = from.distance_to(to)
+				if dist > HEX * 1.9:
+					# 远程：飞行弹丸
+					battle_fx.append({"kind": "proj", "from": from, "to": to, "born": battle_tick, "crit": crit, "life": maxf(4.0, dist / HEX * 2.0)})
+				elif dist > 1.0:
+					# 近战：冲刺 + 挥砍弧光
+					atk["px"] = (atk["px"] as Vector2) + (to - from).normalized() * 9.0
+					battle_fx.append({"kind": "slash", "at": to, "dir": (to - from).angle(), "born": battle_tick, "crit": crit, "life": 6.0})
 		"damage":
 			if bunits.has(ev["uid"]):
 				var b: Dictionary = bunits[ev["uid"]]
 				b["hp"] = int(ev["hp"])
 				b["flash"] = battle_tick
+				var amount: int = int(ev["amount"])
+				battle_fx.append({"kind": "hit", "at": b["tx"], "born": battle_tick, "life": 8.0})
+				if amount >= 70:
+					shake_mag = minf(7.0, 3.0 + float(amount) * 0.03)
 				var col: Color = Color("#c08aff") if String(ev.get("dtype", "")) == "magic" else Color("#ff7a6a")
-				_add_float(int(b["cell"]), "-%d" % int(ev["amount"]), col)
+				_add_float(int(b["cell"]), "-%d" % amount, col, amount >= 70)
 		"heal":
 			if bunits.has(ev["uid"]):
 				var b2: Dictionary = bunits[ev["uid"]]
 				b2["hp"] = int(ev["hp"])
+				battle_fx.append({"kind": "heal", "at": b2["tx"], "born": battle_tick, "life": 12.0})
 				_add_float(int(b2["cell"]), "+%d" % int(ev["amount"]), Color("#7ce07c"))
 		"shield":
 			if bunits.has(ev["uid"]):
-				_add_float(int(bunits[ev["uid"]]["cell"]), "盾%d" % int(ev["amount"]), Color("#7ab8ff"))
+				var bs: Dictionary = bunits[ev["uid"]]
+				bs["shield_until"] = battle_tick + 40.0
+				_add_float(int(bs["cell"]), "盾%d" % int(ev["amount"]), Color("#7ab8ff"))
 		"cast":
 			if bunits.has(ev["uid"]):
 				var bc: Dictionary = bunits[ev["uid"]]
@@ -909,8 +938,8 @@ func _apply_event(ev: Dictionary) -> void:
 				bd["alive"] = false
 				bd["died"] = battle_tick
 
-func _add_float(cell: int, text: String, color: Color) -> void:
-	dmg_floats.append({"cell": cell, "text": text, "color": color, "born": battle_tick})
+func _add_float(cell: int, text: String, color: Color, big: bool = false) -> void:
+	dmg_floats.append({"cell": cell, "text": text, "color": color, "born": battle_tick, "big": big})
 	if dmg_floats.size() > 40:
 		dmg_floats.pop_front()
 
@@ -1002,6 +1031,9 @@ func _disp_cell(k: int) -> int:
 
 func _on_board_draw() -> void:
 	var font: Font = ThemeDB.fallback_font
+	# 受击震屏：整个棋盘随机抖动
+	if phase_state == "battle" and shake_mag > 0.1:
+		board_view.draw_set_transform(Vector2(randf_range(-shake_mag, shake_mag), randf_range(-shake_mag, shake_mag)), 0.0, Vector2.ONE)
 	# 棋盘格
 	for row: int in Hex.ROWS:
 		for col: int in Hex.COLS:
@@ -1027,10 +1059,15 @@ func _draw_prep_units(font: Font) -> void:
 		return
 	var p: PlayerState = mc.players[0]
 	if drag_active or selected_uid != "":
+		# 部署区呼吸脉动绿圈
+		var pulse: float = 0.32 + 0.18 * sin(float(Time.get_ticks_msec()) / 280.0)
 		for row2: int in range(4, Hex.ROWS):
 			for col2: int in Hex.COLS:
 				var hc: Vector2 = _cell_center(Hex.key(col2, row2))
-				board_view.draw_arc(hc, HEX * 0.66, 0.0, TAU, 24, Color(0.5, 0.9, 0.6, 0.45), 1.5)
+				board_view.draw_arc(hc, HEX * 0.66, 0.0, TAU, 24, Color(0.5, 0.9, 0.6, pulse), 1.5)
+	# 悬停格高亮（仅可部署区）
+	if hover_cell >= 0 and Hex.row_of(hover_cell) >= 4:
+		board_view.draw_arc(_cell_center(hover_cell), HEX * 0.82, 0.0, TAU, 24, Color(1.0, 0.95, 0.6, 0.55), 2.0)
 	for kv: Variant in p.board.keys():
 		var k: int = int(kv)
 		var uid: String = p.board[k]
@@ -1061,22 +1098,51 @@ func _draw_prep_units(font: Font) -> void:
 		board_view.draw_string(font, gpos + Vector2(-HEX, HEX * 0.62 + 13), String(gdef["name"]), HORIZONTAL_ALIGNMENT_CENTER, HEX * 2.0, 10, Color.WHITE)
 
 func _draw_battle_units(font: Font) -> void:
-	# 特效：攻击弹道 / 施法光环（画在棋子下层）
+	# 特效：弹丸/挥砍/火花/治疗/光环（画在棋子下层）
 	for xv: Variant in battle_fx:
 		var fx: Dictionary = xv
 		var fx_age: float = battle_tick - float(fx["born"])
-		var fade: float = clampf(1.0 - fx_age / 10.0, 0.0, 1.0)
+		var life: float = float(fx.get("life", 10.0))
+		var fade: float = clampf(1.0 - fx_age / life, 0.0, 1.0)
 		if fade <= 0.0:
 			continue
-		if String(fx["kind"]) == "shot":
-			var crit: bool = bool(fx.get("crit", false))
-			var lc: Color = Color("#ffd766") if crit else Color(1, 1, 1, 1)
-			lc.a = fade * (0.95 if crit else 0.7)
-			board_view.draw_line(fx["from"], fx["to"], lc, 3.0 if crit else 1.5, true)
-		else:
-			var rc: Color = Color("#ffd766")
-			rc.a = fade * 0.8
-			board_view.draw_arc(fx["at"], HEX * (0.4 + fx_age * 0.14), 0.0, TAU, 28, rc, 2.0)
+		var crit: bool = bool(fx.get("crit", false))
+		match String(fx["kind"]):
+			"proj":
+				# 飞行弹丸：当前位置 + 拖尾
+				var t: float = clampf(fx_age / life, 0.0, 1.0)
+				var from: Vector2 = fx["from"]
+				var to: Vector2 = fx["to"]
+				var pos: Vector2 = from.lerp(to, t)
+				var tail: Vector2 = from.lerp(to, maxf(0.0, t - 0.22))
+				var pc: Color = Color("#ffd766") if crit else Color("#cfe8ff")
+				board_view.draw_line(tail, pos, Color(pc.r, pc.g, pc.b, 0.5), 2.0 if crit else 1.2, true)
+				board_view.draw_circle(pos, 5.0 if crit else 3.4, pc)
+			"slash":
+				# 挥砍弧光：面向攻击方向的短弧扩张
+				var dir: float = float(fx["dir"])
+				var sc: Color = Color("#ffd766") if crit else Color(1, 1, 1, 1)
+				sc.a = fade * 0.9
+				board_view.draw_arc(fx["at"], HEX * (0.42 + fx_age * 0.06), dir - 0.75, dir + 0.75, 12, sc, 3.0 if crit else 2.0)
+			"hit":
+				# 受击火花：6 向放射短线
+				var hc2: Color = Color("#ffb060")
+				hc2.a = fade
+				for i: int in 6:
+					var ang: float = TAU * float(i) / 6.0 + 0.5
+					var d: Vector2 = Vector2(cos(ang), sin(ang))
+					var at: Vector2 = fx["at"]
+					board_view.draw_line(at + d * (4.0 + fx_age * 2.2), at + d * (9.0 + fx_age * 3.0), hc2, 1.5)
+			"heal":
+				# 治疗：上升的绿色光圈
+				var gc: Color = Color("#7ce07c")
+				gc.a = fade * 0.8
+				board_view.draw_arc((fx["at"] as Vector2) + Vector2(0, -fx_age * 1.4), HEX * 0.4, 0.0, TAU, 20, gc, 1.8)
+			_:
+				# 施法/复活光环：金色扩张
+				var rc: Color = Color("#ffd766")
+				rc.a = fade * 0.8
+				board_view.draw_arc(fx["at"], HEX * (0.4 + fx_age * 0.14), 0.0, TAU, 28, rc, 2.0)
 	for uv: Variant in bunits.keys():
 		var b: Dictionary = bunits[uv]
 		var dead_age: float = battle_tick - float(b["died"])
@@ -1087,10 +1153,10 @@ func _draw_battle_units(font: Font) -> void:
 		var c: Vector2 = b["px"]
 		var col: Color = Color("#5a9ee0") if ally else Color("#d96a5a")
 		if not alive:
-			# 死亡淡出
+			# 死亡收缩淡出
 			var da: float = clampf(1.0 - dead_age / 10.0, 0.0, 1.0)
 			var gray: Color = Color(0.45, 0.45, 0.5, da * 0.7)
-			board_view.draw_circle(c, HEX * 0.6, gray)
+			board_view.draw_circle(c, HEX * 0.6 * (0.55 + 0.45 * da), gray)
 			board_view.draw_string(font, c + Vector2(-HEX, 7), "💀", HORIZONTAL_ALIGNMENT_CENTER, HEX * 2.0, 18, Color(1, 1, 1, da))
 			continue
 		# 受击闪白
@@ -1099,14 +1165,20 @@ func _draw_battle_units(font: Font) -> void:
 			body = body.lerp(Color.WHITE, 0.75)
 		board_view.draw_circle(c, HEX * 0.6, body)
 		board_view.draw_arc(c, HEX * 0.6, 0.0, TAU, 24, col.lightened(0.35), 2.0)
+		# 护盾蓝色光环
+		if battle_tick < float(b["shield_until"]):
+			board_view.draw_arc(c, HEX * 0.74, 0.0, TAU, 24, Color(0.48, 0.72, 1.0, 0.75), 2.5)
 		if bool(b["ace"]):
 			board_view.draw_string(font, c + Vector2(HEX * 0.4, -HEX * 0.5), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#ffd700"))
 		# 形象
 		board_view.draw_string(font, c + Vector2(-HEX, 7), _glyph(String(b["def_id"])), HORIZONTAL_ALIGNMENT_CENTER, HEX * 2.0, 19, Color.WHITE)
-		# 血条
+		# 血条（带延迟损血残影）
 		var ratio: float = clampf(float(b["hp"]) / maxf(1.0, float(b["max_hp"])), 0.0, 1.0)
+		var ratio_d: float = clampf(float(b["dhp"]) / maxf(1.0, float(b["max_hp"])), 0.0, 1.0)
 		var bar_pos: Vector2 = c + Vector2(-16, -HEX * 0.55 - 6)
 		board_view.draw_rect(Rect2(bar_pos, Vector2(32, 4)), Color(0, 0, 0, 0.6))
+		if ratio_d > ratio:
+			board_view.draw_rect(Rect2(bar_pos, Vector2(32.0 * ratio_d, 4)), Color("#e05050"))
 		board_view.draw_rect(Rect2(bar_pos, Vector2(32.0 * ratio, 4)), Color("#66d96a") if ally else Color("#e0b050"))
 		board_view.draw_string(font, c + Vector2(-HEX, HEX * 0.6 + 4), "★".repeat(int(b["star"])), HORIZONTAL_ALIGNMENT_CENTER, HEX * 2.0, 8, Color("#ffd766"))
 		board_view.draw_string(font, c + Vector2(-HEX, HEX * 0.6 + 14), String(b["name"]), HORIZONTAL_ALIGNMENT_CENTER, HEX * 2.0, 10, Color.WHITE)
@@ -1118,4 +1190,13 @@ func _draw_battle_units(font: Font) -> void:
 		var a: float = clampf(1.0 - age / 24.0, 0.0, 1.0)
 		var col2: Color = f["color"]
 		col2.a = a
-		board_view.draw_string(font, pos + Vector2(-30, 0), String(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, 60, 13, col2)
+		var fs: int = 17 if bool(f.get("big", false)) else 13
+		board_view.draw_string(font, pos + Vector2(-30, 0), String(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, 60, fs, col2)
+	# 开战 VS 横幅（居中半透明背景条，持续约 3 秒后淡出）
+	if phase_state == "battle" and battle_tick < 70.0 and banner_text != "":
+		var ba: float = clampf(1.0 - (battle_tick - 55.0) / 15.0, 0.0, 1.0)
+		var by: float = 150.0
+		board_view.draw_rect(Rect2(0, by - 22, 500, 40), Color(0, 0, 0, 0.5 * ba))
+		board_view.draw_rect(Rect2(0, by - 22, 500, 2), Color(1.0, 0.85, 0.4, ba))
+		board_view.draw_rect(Rect2(0, by + 16, 500, 2), Color(1.0, 0.85, 0.4, ba))
+		board_view.draw_string(font, Vector2(0, by + 8), banner_text, HORIZONTAL_ALIGNMENT_CENTER, 500, 26, Color(1.0, 0.9, 0.5, ba))
