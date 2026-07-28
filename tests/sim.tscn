@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://sim_match_test"]
+
+[ext_resource type="Script" path="res://tests/sim_match.gd" id="1"]
+
+[node name="SimMatch" type="Node"]
+script = ExtResource("1")

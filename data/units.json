@@ -1,0 +1,267 @@
+{
+  "units": [
+    {
+      "id": "iron_rivet_guard", "name": "铆钉铁卫", "cost": 1, "warband": "iron_forge", "class": "vanguard", "role": "前排承伤",
+      "stats": {"hp": 700, "ad": 48, "armor": 40, "mr": 30, "as_milli": 620, "range": 1, "start_mana": 30, "max_mana": 90},
+      "skill": {"name": "铆钉壁垒", "desc": "获得 180/320/600 护盾 4 秒，并嘲讽相邻敌人 1.2/1.5/2.0 秒。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "shield", "target": "self", "values": [180, 320, 600], "duration_ticks": 80},
+          {"type": "status", "target": "adjacent_enemies", "status": "taunt", "durations": [24, 30, 40]}
+        ]}
+    },
+    {
+      "id": "iron_forge_gunner", "name": "锻炉枪手", "cost": 1, "warband": "iron_forge", "class": "ranger", "role": "后排物理",
+      "stats": {"hp": 560, "ad": 58, "armor": 22, "mr": 22, "as_milli": 720, "range": 4, "start_mana": 0, "max_mana": 70},
+      "skill": {"name": "穿甲弹", "desc": "直线弹造成 150/245/410 物理伤害，并降低命中目标 20% 护甲 5 秒。", "cast_ticks": 5, "recovery_ticks": 4,
+        "actions": [
+          {"type": "damage", "target": "line_to_target", "dtype": "phys", "values": [150, 245, 410]},
+          {"type": "status", "target": "line_to_target", "status": "armor_shred", "power": 20, "durations": [100, 100, 100]}
+        ]}
+    },
+    {
+      "id": "iron_spine_smith", "name": "铁脊工匠", "cost": 2, "warband": "iron_forge", "class": "support", "role": "护盾增益",
+      "stats": {"hp": 720, "ad": 50, "armor": 32, "mr": 32, "as_milli": 650, "range": 2, "start_mana": 30, "max_mana": 90},
+      "skill": {"name": "战地锻造", "desc": "为生命比例最低友军提供 240/390/700 护盾和 20/30/45 护甲，持续 5 秒。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "shield", "target": "lowest_ratio_ally", "values": [240, 390, 700], "duration_ticks": 100},
+          {"type": "buff", "target": "lowest_ratio_ally", "stat": "armor", "values": [20, 30, 45], "duration_ticks": 100}
+        ]}
+    },
+    {
+      "id": "iron_hammer_commander", "name": "重锤统领", "cost": 3, "warband": "iron_forge", "class": "brawler", "role": "控制前排",
+      "stats": {"hp": 980, "ad": 72, "armor": 42, "mr": 35, "as_milli": 650, "range": 1, "start_mana": 40, "max_mana": 110},
+      "skill": {"name": "震荡重锤", "desc": "锤击前方扇形，造成 210/340/620 魔法伤害并眩晕 1.3/1.6/2.2 秒。", "cast_ticks": 8, "recovery_ticks": 6,
+        "actions": [
+          {"type": "damage", "target": "around_target_1", "dtype": "magic", "values": [210, 340, 620]},
+          {"type": "status", "target": "around_target_1", "status": "stun", "durations": [26, 32, 44]}
+        ]}
+    },
+    {
+      "id": "iron_zero_colossus", "name": "零号巨像", "cost": 5, "warband": "iron_forge", "class": "vanguard", "role": "终极坦克",
+      "stats": {"hp": 1500, "ad": 88, "armor": 60, "mr": 50, "as_milli": 550, "range": 1, "start_mana": 60, "max_mana": 150},
+      "skill": {"name": "磁暴领域", "desc": "将 3 格内敌人拉近 1 格，造成 330/550/1400 魔法伤害；获得 55/80/150 护甲魔抗 6 秒。", "cast_ticks": 10, "recovery_ticks": 8,
+        "actions": [
+          {"type": "pull", "target": "around_self_3", "cells": 1},
+          {"type": "damage", "target": "around_self_3", "dtype": "magic", "values": [330, 550, 1400]},
+          {"type": "buff", "target": "self", "stat": "armor", "values": [55, 80, 150], "duration_ticks": 120},
+          {"type": "buff", "target": "self", "stat": "mr", "values": [55, 80, 150], "duration_ticks": 120}
+        ]}
+    },
+    {
+      "id": "wild_tusk_scout", "name": "野牙斥候", "cost": 1, "warband": "wild_horde", "class": "assassin", "role": "后排切入",
+      "stats": {"hp": 600, "ad": 62, "armor": 25, "mr": 25, "as_milli": 780, "range": 1, "start_mana": 0, "max_mana": 80},
+      "skill": {"name": "猎食撕咬", "desc": "跃向 2 格内生命比例最低敌人，造成 170/280/470 物理伤害；目标低于 35% 时伤害提高 60%。", "cast_ticks": 5, "recovery_ticks": 4,
+        "actions": [
+          {"type": "jump", "target": "lowest_ratio_enemy_2"},
+          {"type": "damage", "target": "picked", "dtype": "phys", "values": [170, 280, 470], "execute_below": 35, "execute_bonus": 60}
+        ]}
+    },
+    {
+      "id": "wild_beast_tamer", "name": "荒原驯兽师", "cost": 1, "warband": "wild_horde", "class": "support", "role": "持续增益",
+      "stats": {"hp": 620, "ad": 48, "armor": 28, "mr": 28, "as_milli": 660, "range": 3, "start_mana": 20, "max_mana": 80},
+      "skill": {"name": "野性号令", "desc": "使最近 2 名友军获得 25/35/55% 攻速和 8/12/18% 全能吸血，持续 5 秒。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "buff", "target": "nearest_allies_2", "stat": "as_pct", "values": [250, 350, 550], "duration_ticks": 100},
+          {"type": "buff", "target": "nearest_allies_2", "stat": "omnivamp", "values": [80, 120, 180], "duration_ticks": 100}
+        ]}
+    },
+    {
+      "id": "wild_rift_brawler", "name": "裂地斗士", "cost": 2, "warband": "wild_horde", "class": "brawler", "role": "成长近战",
+      "stats": {"hp": 850, "ad": 68, "armor": 35, "mr": 30, "as_milli": 700, "range": 1, "start_mana": 30, "max_mana": 100},
+      "skill": {"name": "裂地狂怒", "desc": "造成 180/290/500 物理伤害，并获得 20/30/50% 攻击力，持续 6 秒。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "damage", "target": "target", "dtype": "phys", "values": [180, 290, 500]},
+          {"type": "buff", "target": "self", "stat": "ad_pct", "values": [200, 300, 500], "duration_ticks": 120}
+        ]}
+    },
+    {
+      "id": "wild_swiftwing_hunter", "name": "迅羽猎手", "cost": 2, "warband": "wild_horde", "class": "ranger", "role": "多段输出",
+      "stats": {"hp": 650, "ad": 62, "armor": 24, "mr": 24, "as_milli": 820, "range": 4, "start_mana": 0, "max_mana": 85},
+      "skill": {"name": "三连羽矢", "desc": "射出 3 支箭，每支造成 70/110/185% 攻击力物理伤害。", "cast_ticks": 5, "recovery_ticks": 4,
+        "actions": [
+          {"type": "damage", "target": "target", "dtype": "phys", "ad_pct": [700, 1100, 1850], "repeat": 3}
+        ]}
+    },
+    {
+      "id": "wild_thunderhorn_king", "name": "雷角兽王", "cost": 4, "warband": "wild_horde", "class": "vanguard", "role": "冲锋控制",
+      "stats": {"hp": 1250, "ad": 84, "armor": 48, "mr": 42, "as_milli": 620, "range": 1, "start_mana": 50, "max_mana": 130},
+      "skill": {"name": "雷角冲阵", "desc": "冲向最远敌人，沿途造成 260/420/900 魔法伤害；终点周围敌人眩晕 1.5/1.8/3 秒。", "cast_ticks": 8, "recovery_ticks": 6,
+        "actions": [
+          {"type": "charge", "target": "farthest_enemy", "dtype": "magic", "values": [260, 420, 900]},
+          {"type": "status", "target": "around_picked_1", "status": "stun", "durations": [30, 36, 60]}
+        ]}
+    },
+    {
+      "id": "star_sand_apprentice", "name": "星砂学徒", "cost": 1, "warband": "star_covenant", "class": "warlock", "role": "低费法伤",
+      "stats": {"hp": 540, "ad": 42, "armor": 20, "mr": 28, "as_milli": 660, "range": 4, "start_mana": 20, "max_mana": 70},
+      "skill": {"name": "星砂弹", "desc": "造成 170/275/470 魔法伤害，并弹射到 1/1/2 个附近敌人（70% 伤害）。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "damage", "target": "target", "dtype": "magic", "values": [170, 275, 470], "bounce": [1, 1, 2], "bounce_pct": 70}
+        ]}
+    },
+    {
+      "id": "star_orbit_adept", "name": "星轨侍从", "cost": 2, "warband": "star_covenant", "class": "support", "role": "法力支援",
+      "stats": {"hp": 680, "ad": 46, "armor": 26, "mr": 34, "as_milli": 650, "range": 3, "start_mana": 40, "max_mana": 100},
+      "skill": {"name": "轨道共振", "desc": "为法力最低的 2 名友军回复 25/35/55 法力，并提高其 18/28/45 技能强度 6 秒。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "mana", "target": "lowest_mana_allies_2", "values": [25, 35, 55]},
+          {"type": "buff", "target": "lowest_mana_allies_2", "stat": "sp", "values": [18, 28, 45], "duration_ticks": 120}
+        ]}
+    },
+    {
+      "id": "star_halo_judge", "name": "辉环法官", "cost": 3, "warband": "star_covenant", "class": "vanguard", "role": "护盾法坦",
+      "stats": {"hp": 950, "ad": 58, "armor": 40, "mr": 48, "as_milli": 600, "range": 2, "start_mana": 50, "max_mana": 120},
+      "skill": {"name": "辉环裁决", "desc": "获得 260/430/800 护盾；3 秒后对周围敌人造成护盾初始值 70% 的魔法伤害。", "cast_ticks": 7, "recovery_ticks": 6,
+        "actions": [
+          {"type": "shield", "target": "self", "values": [260, 430, 800], "duration_ticks": 100},
+          {"type": "delayed_nova", "target": "around_self_1", "dtype": "magic", "values": [182, 301, 560], "delay_ticks": 60}
+        ]}
+    },
+    {
+      "id": "star_sky_navigator", "name": "苍穹领航者", "cost": 4, "warband": "star_covenant", "class": "ranger", "role": "范围远程",
+      "stats": {"hp": 860, "ad": 82, "armor": 28, "mr": 32, "as_milli": 850, "range": 5, "start_mana": 30, "max_mana": 110},
+      "skill": {"name": "星图齐射", "desc": "锁定最多 4/5/8 名敌人，各造成 170/270/650 物理伤害与 80 魔法伤害。", "cast_ticks": 8, "recovery_ticks": 6,
+        "actions": [
+          {"type": "damage", "target": "n_enemies", "counts": [4, 5, 8], "dtype": "phys", "values": [170, 270, 650], "extra_magic": 80}
+        ]}
+    },
+    {
+      "id": "star_astral_observer", "name": "星界观测者", "cost": 5, "warband": "star_covenant", "class": "warlock", "role": "大范围控制",
+      "stats": {"hp": 1050, "ad": 55, "armor": 35, "mr": 50, "as_milli": 600, "range": 5, "start_mana": 70, "max_mana": 160},
+      "skill": {"name": "天穹静滞", "desc": "在敌人最密集区域生成 4 秒领域，每秒造成 150/240/700 魔法伤害，并使敌人法力获取降低 50%。", "cast_ticks": 10, "recovery_ticks": 8,
+        "actions": [
+          {"type": "zone", "target": "densest_enemy_1", "dtype": "magic", "values": [150, 240, 700], "duration_ticks": 80, "interval_ticks": 20, "zone_status": "mana_block", "zone_power": 50}
+        ]}
+    },
+    {
+      "id": "ember_flame_gunner", "name": "炽火枪手", "cost": 1, "warband": "ember_alliance", "class": "ranger", "role": "灼烧射手",
+      "stats": {"hp": 570, "ad": 56, "armor": 22, "mr": 22, "as_milli": 760, "range": 4, "start_mana": 0, "max_mana": 75},
+      "skill": {"name": "过热连射", "desc": "4 秒内攻速提高 45/65/100%，攻击额外造成 18/28/50 魔法伤害。", "cast_ticks": 4, "recovery_ticks": 3,
+        "actions": [
+          {"type": "buff", "target": "self", "stat": "as_pct", "values": [450, 650, 1000], "duration_ticks": 80},
+          {"type": "status", "target": "self", "status": "bonus_magic_on_hit", "powers": [18, 28, 50], "durations": [80, 80, 80]}
+        ]}
+    },
+    {
+      "id": "ember_blade_dancer", "name": "焰舞刃客", "cost": 2, "warband": "ember_alliance", "class": "assassin", "role": "位移爆发",
+      "stats": {"hp": 700, "ad": 70, "armor": 28, "mr": 28, "as_milli": 780, "range": 1, "start_mana": 20, "max_mana": 90},
+      "skill": {"name": "焰影穿刺", "desc": "穿到目标身后，造成 230/370/650 物理伤害；2 秒内获得 35% 伤害减免。", "cast_ticks": 5, "recovery_ticks": 4,
+        "actions": [
+          {"type": "dash_behind", "target": "target"},
+          {"type": "damage", "target": "target", "dtype": "phys", "values": [230, 370, 650]},
+          {"type": "status", "target": "self", "status": "damage_reduction", "power": 35, "durations": [40, 40, 40]}
+        ]}
+    },
+    {
+      "id": "ember_cinder_medic", "name": "余烬医师", "cost": 2, "warband": "ember_alliance", "class": "support", "role": "治疗净化",
+      "stats": {"hp": 700, "ad": 45, "armor": 28, "mr": 35, "as_milli": 640, "range": 3, "start_mana": 40, "max_mana": 100},
+      "skill": {"name": "余温复苏", "desc": "治疗生命最低友军 260/420/760，移除 1 个负面状态；溢出治疗转为 50% 护盾。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "heal", "target": "lowest_hp_ally", "values": [260, 420, 760], "overheal_shield_pct": 50, "dispel": 1}
+        ]}
+    },
+    {
+      "id": "ember_heartfire_cannon", "name": "熔心炮手", "cost": 3, "warband": "ember_alliance", "class": "warlock", "role": "范围爆发",
+      "stats": {"hp": 760, "ad": 52, "armor": 25, "mr": 30, "as_milli": 660, "range": 5, "start_mana": 30, "max_mana": 100},
+      "skill": {"name": "熔核炮击", "desc": "轰击敌人最密集格，中心 320/520/950 魔法伤害，邻格 60%。", "cast_ticks": 8, "recovery_ticks": 6,
+        "actions": [
+          {"type": "damage", "target": "densest_enemy_1", "dtype": "magic", "values": [320, 520, 950], "splash_pct": 60}
+        ]}
+    },
+    {
+      "id": "ember_inferno_legionmaster", "name": "炎狱军团长", "cost": 4, "warband": "ember_alliance", "class": "brawler", "role": "范围持续",
+      "stats": {"hp": 1180, "ad": 92, "armor": 42, "mr": 36, "as_milli": 720, "range": 1, "start_mana": 40, "max_mana": 120},
+      "skill": {"name": "烈焰回旋", "desc": "旋转 4 秒，每秒对周围造成 120/190/420 物理伤害；每命中获得 4% 伤害减免，最高 28%。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "zone", "target": "self_zone", "dtype": "phys", "values": [120, 190, 420], "duration_ticks": 80, "interval_ticks": 20, "self_dr_per_hit": 4, "self_dr_cap": 28}
+        ]}
+    },
+    {
+      "id": "tide_sprout_healer", "name": "潮芽医师", "cost": 1, "warband": "tide_pact", "class": "support", "role": "单体治疗",
+      "stats": {"hp": 580, "ad": 42, "armor": 24, "mr": 32, "as_milli": 620, "range": 3, "start_mana": 30, "max_mana": 80},
+      "skill": {"name": "潮芽愈合", "desc": "治疗生命比例最低友军 210/340/600，并在 4 秒内额外恢复 6% 最大生命。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "heal", "target": "lowest_ratio_ally", "values": [210, 340, 600], "regen_pct": 6, "regen_ticks": 80}
+        ]}
+    },
+    {
+      "id": "tide_mist_guard", "name": "雾港护卫", "cost": 1, "warband": "tide_pact", "class": "vanguard", "role": "减速前排",
+      "stats": {"hp": 720, "ad": 50, "armor": 38, "mr": 34, "as_milli": 600, "range": 1, "start_mana": 30, "max_mana": 90},
+      "skill": {"name": "雾墙", "desc": "获得 170/290/520 护盾 5 秒；相邻敌人攻速降低 20%，持续 3 秒。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "shield", "target": "self", "values": [170, 290, 520], "duration_ticks": 100},
+          {"type": "status", "target": "adjacent_enemies", "status": "slow", "power": 20, "durations": [60, 60, 60]}
+        ]}
+    },
+    {
+      "id": "tide_song_priest", "name": "潮歌祭司", "cost": 2, "warband": "tide_pact", "class": "warlock", "role": "击退控制",
+      "stats": {"hp": 660, "ad": 44, "armor": 25, "mr": 36, "as_milli": 640, "range": 4, "start_mana": 30, "max_mana": 95},
+      "skill": {"name": "回潮之歌", "desc": "向前释放宽 3 格海浪，造成 190/310/560 魔法伤害并将敌人推后 1 格。", "cast_ticks": 7, "recovery_ticks": 5,
+        "actions": [
+          {"type": "damage", "target": "around_target_1", "dtype": "magic", "values": [190, 310, 560]},
+          {"type": "push", "target": "around_target_1", "cells": 1}
+        ]}
+    },
+    {
+      "id": "tide_deep_sentinel", "name": "深潮禁卫", "cost": 3, "warband": "tide_pact", "class": "brawler", "role": "自愈前排",
+      "stats": {"hp": 1030, "ad": 76, "armor": 43, "mr": 43, "as_milli": 640, "range": 1, "start_mana": 40, "max_mana": 110},
+      "skill": {"name": "深潮震击", "desc": "对周围造成 220/360/670 魔法伤害，并治疗自身造成伤害的 35/45/70%。", "cast_ticks": 7, "recovery_ticks": 5,
+        "actions": [
+          {"type": "damage", "target": "around_self_1", "dtype": "magic", "values": [220, 360, 670], "self_heal_pct": [35, 45, 70]}
+        ]}
+    },
+    {
+      "id": "tide_leviathan_spear", "name": "巨潮枪骑", "cost": 4, "warband": "tide_pact", "class": "ranger", "role": "穿透收割",
+      "stats": {"hp": 920, "ad": 96, "armor": 34, "mr": 34, "as_milli": 780, "range": 4, "start_mana": 20, "max_mana": 100},
+      "skill": {"name": "鲸枪贯海", "desc": "向最远敌人投掷长枪，贯穿路径造成 280/450/1050 物理伤害；每损失 1% 生命伤害提高 0.5%。", "cast_ticks": 7, "recovery_ticks": 5,
+        "actions": [
+          {"type": "damage", "target": "line_to_farthest", "dtype": "phys", "values": [280, 450, 1050], "missing_hp_amp": 50}
+        ]}
+    },
+    {
+      "id": "night_shadow_knife", "name": "暗幕短刃", "cost": 1, "warband": "night_troupe", "class": "assassin", "role": "隐匿切后",
+      "stats": {"hp": 590, "ad": 64, "armor": 24, "mr": 24, "as_milli": 800, "range": 1, "start_mana": 0, "max_mana": 80},
+      "skill": {"name": "消影", "desc": "不可选中 0.8 秒并移动到目标背后，随后造成 190/305/520 物理伤害。", "cast_ticks": 4, "recovery_ticks": 4,
+        "actions": [
+          {"type": "status", "target": "self", "status": "untargetable", "durations": [16, 16, 16]},
+          {"type": "dash_behind", "target": "target"},
+          {"type": "damage", "target": "target", "dtype": "phys", "values": [190, 305, 520]}
+        ]}
+    },
+    {
+      "id": "night_thread_hunter", "name": "影线猎手", "cost": 2, "warband": "night_troupe", "class": "ranger", "role": "标记集火",
+      "stats": {"hp": 650, "ad": 66, "armor": 24, "mr": 28, "as_milli": 780, "range": 4, "start_mana": 20, "max_mana": 85},
+      "skill": {"name": "命线标记", "desc": "标记目标 6 秒，使其受到自身伤害提高 25/35/55%；目标死亡获得 35 法力。", "cast_ticks": 5, "recovery_ticks": 4,
+        "actions": [
+          {"type": "status", "target": "target", "status": "hunter_mark", "powers": [25, 35, 55], "durations": [120, 120, 120], "on_death_mana": 35}
+        ]}
+    },
+    {
+      "id": "night_dusk_warden", "name": "暮影守卫", "cost": 2, "warband": "night_troupe", "class": "vanguard", "role": "伤害分摊",
+      "stats": {"hp": 830, "ad": 56, "armor": 40, "mr": 36, "as_milli": 600, "range": 1, "start_mana": 40, "max_mana": 100},
+      "skill": {"name": "影契", "desc": "与生命比例最低友军连接 5 秒，为其减免 35/45/60% 伤害，自身获得 20% 伤害减免。", "cast_ticks": 6, "recovery_ticks": 5,
+        "actions": [
+          {"type": "status", "target": "lowest_ratio_ally", "status": "damage_reduction", "powers": [35, 45, 60], "durations": [100, 100, 100]},
+          {"type": "status", "target": "self", "status": "damage_reduction", "power": 20, "durations": [100, 100, 100]}
+        ]}
+    },
+    {
+      "id": "night_pattern_executioner", "name": "夜纹处刑者", "cost": 3, "warband": "night_troupe", "class": "assassin", "role": "连续斩杀",
+      "stats": {"hp": 820, "ad": 86, "armor": 30, "mr": 30, "as_milli": 820, "range": 1, "start_mana": 0, "max_mana": 100},
+      "skill": {"name": "断罪", "desc": "对生命比例最低敌人造成 280/450/820 物理伤害；击杀时再次施放，第二次伤害 70%。", "cast_ticks": 5, "recovery_ticks": 4,
+        "actions": [
+          {"type": "damage", "target": "lowest_ratio_enemy", "dtype": "phys", "values": [280, 450, 820], "recast_on_kill_pct": 70}
+        ]}
+    },
+    {
+      "id": "night_faceless_king", "name": "无面王", "cost": 5, "warband": "night_troupe", "class": "brawler", "role": "终极突袭",
+      "stats": {"hp": 1320, "ad": 108, "armor": 45, "mr": 45, "as_milli": 760, "range": 1, "start_mana": 50, "max_mana": 140},
+      "skill": {"name": "镜狩", "desc": "依次突袭敌方攻击力最高与技能强度最高单位，各造成 360/580/1500 物理伤害；期间 50% 伤害减免。", "cast_ticks": 8, "recovery_ticks": 6,
+        "actions": [
+          {"type": "status", "target": "self", "status": "damage_reduction", "power": 50, "durations": [40, 40, 40]},
+          {"type": "damage", "target": "highest_ad_enemy", "dtype": "phys", "values": [360, 580, 1500]},
+          {"type": "damage", "target": "highest_sp_enemy", "dtype": "phys", "values": [360, 580, 1500]}
+        ]}
+    }
+  ]
+}

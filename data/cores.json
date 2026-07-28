@@ -1,0 +1,35 @@
+{
+  "contracts": [
+    {"id": "contract_iron", "warband_id": "iron_forge", "name": "铁铸契约", "desc": "获得 1 名随机铁铸 1 费单位；第 1-4 回合铁铸人数 +1；第 5 回合契约消失并获得 2 金币。"},
+    {"id": "contract_wild", "warband_id": "wild_horde", "name": "荒原契约", "desc": "获得 1 名随机荒原 1 费单位；第 1-4 回合荒原人数 +1；第 5 回合契约消失并获得 2 金币。"},
+    {"id": "contract_star", "warband_id": "star_covenant", "name": "星辉契约", "desc": "获得 1 名随机星辉 1 费单位；第 1-4 回合星辉人数 +1；第 5 回合契约消失并获得 2 金币。"},
+    {"id": "contract_ember", "warband_id": "ember_alliance", "name": "赤焰契约", "desc": "获得 1 名随机赤焰 1 费单位；第 1-4 回合赤焰人数 +1；第 5 回合契约消失并获得 2 金币。"},
+    {"id": "contract_tide", "warband_id": "tide_pact", "name": "潮汐契约", "desc": "获得 1 名随机潮汐 1 费单位；第 1-4 回合潮汐人数 +1；第 5 回合契约消失并获得 2 金币。"},
+    {"id": "contract_night", "warband_id": "night_troupe", "name": "暗幕契约", "desc": "获得 1 名随机暗幕 1 费单位；第 1-4 回合暗幕人数 +1；第 5 回合契约消失并获得 2 金币。"}
+  ],
+  "cores": [
+    {"id": "reserve_interest", "name": "储备利息", "cat": "经济", "desc": "利息上限由 3 提高到 4；接下来 2 回合基础收入各 -1。"},
+    {"id": "loss_insurance", "name": "败局保险", "cat": "经济", "desc": "连败达到 3/5/7 时额外获得 2 金币；每档每局仅一次。"},
+    {"id": "shop_patron", "name": "军需熟客", "cat": "经济", "desc": "每回合第一次付费刷新只花费 1 金币。"},
+    {"id": "veteran_training", "name": "老兵训练", "cat": "成长", "desc": "单位战斗存活获得 1 层老兵：+2% 生命与攻击力，最多 5 层。"},
+    {"id": "frontline_matrix", "name": "前线矩阵", "cat": "战斗", "desc": "部署在己方最前一排的单位开战获得 160 护盾 5 秒。"},
+    {"id": "crossfire_protocol", "name": "交叉火力", "cat": "战斗", "desc": "己方最后两排单位 +18% 攻速；左右相邻均有友军再 +8%。"},
+    {"id": "arcane_echo", "name": "奥术回声", "cat": "战斗", "desc": "每名单位第一次施法以 30% 数值再次触发（与星辉 5 取高不叠加）。"},
+    {"id": "emergency_repair", "name": "紧急维修", "cat": "战斗", "desc": "每场第一次有友军低于 30% 生命时，治疗 18% 最大生命并驱散减速。"},
+    {"id": "ace_bounty", "name": "王牌悬赏", "cat": "经济/战斗", "desc": "击杀敌方王牌后战斗结束额外获得 2 金币；每回合最多 2。"},
+    {"id": "flexible_formation", "name": "机动阵型", "cat": "战术", "desc": "准备阶段移动至少 3 个不同单位，下一战全体 +8 护甲/魔抗与 5% 移速。"},
+    {"id": "shared_arsenal", "name": "均衡武装", "cat": "战斗", "desc": "只装备 1 件装备的单位 +12% 生命与攻击/技能强度。"},
+    {"id": "minimalist_force", "name": "轻装军势", "cat": "战斗", "desc": "未装备物品的单位 +16% 最大生命和 +12% 攻速。"},
+    {"id": "trait_patch", "name": "战团补位", "cat": "构筑", "desc": "最大人数的战团视为额外 +1 人（最多帮助达到 4 人档）。"},
+    {"id": "dual_doctrine", "name": "双线教义", "cat": "构筑", "desc": "恰好 2 名单位的职业额外获得该职业 2 人档效果的 35%。"},
+    {"id": "last_stand", "name": "背水一战", "cat": "战斗", "desc": "玩家生命 ≤30 时，全体单位 +12% 伤害与 +12 护甲/魔抗。"},
+    {"id": "momentum_bank", "name": "动量储蓄", "cat": "经济", "desc": "连胜奖励上限 +1；连胜中断时保留一半连胜层数。"},
+    {"id": "scavenger_protocol", "name": "战场回收", "cat": "战斗", "desc": "每有敌人死亡，己方王牌回复 8 法力并获得 2% 攻击/技能强度，最多 8 层。"},
+    {"id": "reforge_master", "name": "重组大师", "cat": "战术", "desc": "立即获得 2 次重组次数；使用重组时可预览 2 个候选并选择其一。"}
+  ],
+  "directives": [
+    {"id": "hold_ground", "name": "固守", "desc": "前排开战获得 100 护盾 4 秒。"},
+    {"id": "advance", "name": "突进", "desc": "最前方 2 名近战单位第一次移动可额外跨 1 格。"},
+    {"id": "focus_fire", "name": "集火", "desc": "己方第一次攻击命中的敌人被标记 5 秒，受到己方伤害 +8%。"}
+  ]
+}
