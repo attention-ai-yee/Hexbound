@@ -1,7 +1,7 @@
 {
   "rules_version": "1.0.0",
   "player_count": 6,
-  "starting_health": 72,
+  "starting_health": 100,
   "starting_gold": 6,
   "starting_level": 3,
   "max_level": 9,
@@ -14,7 +14,7 @@
   "base_income": 5,
   "win_gold": 1,
   "default_interest_cap": 3,
-  "gold_cap": 99,
+  "gold_cap": 999999999,
   "board_columns": 8,
   "board_rows": 7,
   "battle_ticks_per_second": 20,
@@ -41,8 +41,8 @@
   "sell_price": {"star1": "cost", "star2": "max(3, 3*cost-1)", "star3": "max(9, 9*cost-4)"},
   "star_hp_mult": [1.0, 1.8, 3.2],
   "star_ad_mult": [1.0, 1.5, 2.6],
-  "round_base_damage": [[1, 4, 2], [5, 8, 4], [9, 12, 6], [13, 16, 8], [17, 99, 11]],
-  "unit_score_cap": 12,
-  "prep_seconds": [[1, 4, 24], [5, 12, 22], [13, 99, 18]],
+  "round_base_damage": [[1, 4, 1], [5, 8, 3], [9, 12, 4], [13, 16, 6], [17, 99, 8]],
+  "unit_score_cap": 8,
+  "prep_seconds": [[1, 4, 29], [5, 12, 27], [13, 99, 23]],
   "streak_bonus": [[2, 3, 1], [4, 5, 2], [6, 99, 3]]
 }

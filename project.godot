@@ -19,6 +19,8 @@ config/icon="res://icon.svg"
 
 DataRegistry="*res://src/infrastructure/data_registry.gd"
 Game="*res://src/game.gd"
+Sfx="*res://src/infrastructure/sfx.gd"
+MatchLog="*res://src/infrastructure/match_log.gd"
 
 [display]
 
@@ -32,7 +34,7 @@ window/handheld/orientation=4
 
 [input_devices]
 
-pointing/emulate_touch_from_mouse=true
+pointing/emulate_touch_from_mouse=false
 
 [rendering]
 

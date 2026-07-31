@@ -39,6 +39,8 @@ class F:
 	var ms_pct: int = 0               # 千分比移速
 	var heal_shield_amp: int = 0      # 千分比 治疗/护盾加成
 	var dmg_amp_low_hp: int = 0       # 暗幕：对低血伤害加成（百分比）
+	var dmg_dealt: float = 0.0        # 本场累计造成伤害（结算统计用）
+	var dmg_taken: float = 0.0        # 本场累计承受伤害
 	var shields: Array = []           # [{amount, expire}]
 	var statuses: Dictionary = {}     # id -> {expire, power, src, ...}
 	var buffs: Array = []             # [{stat, amount, expire}]
@@ -172,6 +174,14 @@ func _finish(winner: int) -> Dictionary:
 	for f: F in fighters:
 		if f.alive:
 			(surv_a if f.side == 0 else surv_b).append(f.uid)
+	# 每单位伤害/承伤统计（供回合结算展示）
+	var unit_stats: Array = []
+	for f: F in fighters:
+		unit_stats.append({
+			"uid": f.uid, "def_id": f.def_id, "name": f.name, "side": f.side,
+			"star": f.star, "alive": f.alive,
+			"dealt": int(f.dmg_dealt), "taken": int(f.dmg_taken),
+		})
 	_ev({"type": "end", "winner": winner})
 	return {
 		"winner": winner,
@@ -179,6 +189,7 @@ func _finish(winner: int) -> Dictionary:
 		"survivors_a": surv_a, "survivors_b": surv_b,
 		"ace_killed_a": ace_killed[0], "ace_killed_b": ace_killed[1],
 		"events": events, "end_tick": tick,
+		"unit_stats": unit_stats,
 	}
 
 # ---------------------------------------------------------------- 生成与加成
@@ -686,6 +697,9 @@ func _deal_damage(src: F, tgt: F, amount: float, dtype: String, _is_auto: bool) 
 	if broke:
 		_on_shield_end(tgt)
 	tgt.hp -= remaining
+	if src != null:
+		src.dmg_dealt += dmg
+	tgt.dmg_taken += dmg
 	_ev({"type": "damage", "uid": tgt.uid, "amount": int(dmg), "hp": int(maxf(0.0, tgt.hp)), "dtype": dtype})
 	# 受击回蓝
 	_gain_mana(tgt, clampf(dmg * 10.0 / tgt.max_hp, 1.0, 12.0))

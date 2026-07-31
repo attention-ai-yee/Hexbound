@@ -169,6 +169,12 @@ func begin_round() -> void:
 		else:
 			_reroll_shop_internal(p)
 	_setup_round_choices()
+	# 对局日志：回合开始时全员快照
+	var log_parts: Array[String] = []
+	for p: PlayerState in players:
+		if not p.eliminated:
+			log_parts.append("%s HP%d 金%d Lv%d" % [p.display_name, p.health, p.gold, p.level])
+	MatchLog.log_event("回合%d" % round_index, "开始 | " + " / ".join(log_parts))
 
 func _apply_income(p: PlayerState) -> void:
 	if round_index == 1:
@@ -294,6 +300,11 @@ func has_pending_choice(pid: int) -> bool:
 
 # ---------------------------------------------------------------- 商店
 
+## 经济操作（买卖/刷新/经验/装备）在备战与战斗回放期均可用：
+## 战斗结果已预先模拟，这些操作不影响本回合战况；但场上棋子不可操作。
+func _econ_phase_ok() -> bool:
+	return phase == Phase.PREPARATION or phase == Phase.COMBAT or phase == Phase.RESULT
+
 func _shop_return_unsold(p: PlayerState) -> void:
 	for i: int in p.shop.size():
 		if p.shop[i] != "":
@@ -329,7 +340,7 @@ func _draw_from_tier(cost: int) -> String:
 	return ids[idx] if idx >= 0 else ""
 
 func reroll_shop(pid: int) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	var cost: int = int(rules["manual_reroll_cost"])
@@ -340,17 +351,19 @@ func reroll_shop(pid: int) -> Dictionary:
 	p.gold -= cost
 	p.paid_rerolls_this_round += 1
 	_reroll_shop_internal(p)
+	if pid == 0:
+		MatchLog.log_event("刷新", "-%d金 剩%d金" % [cost, p.gold])
 	return _ok()
 
 func toggle_shop_lock(pid: int) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	p.shop_locked = not p.shop_locked
 	return _ok({"locked": p.shop_locked})
 
 func buy_xp(pid: int) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	if p.level >= int(rules["max_level"]):
@@ -359,10 +372,12 @@ func buy_xp(pid: int) -> Dictionary:
 		return _err("NOT_ENOUGH_GOLD")
 	p.gold -= int(rules["buy_xp_cost"])
 	_gain_xp(p, int(rules["buy_xp_amount"]))
+	if pid == 0:
+		MatchLog.log_event("买经验", "-%d金 剩%d金 Lv%d XP%d" % [int(rules["buy_xp_cost"]), p.gold, p.level, p.xp])
 	return _ok()
 
 func buy_unit(pid: int, slot: int) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	if slot < 0 or slot >= p.shop.size() or p.shop[slot] == "":
@@ -389,14 +404,19 @@ func buy_unit(pid: int, slot: int) -> Dictionary:
 		pool.give_back(def_id)
 		p.gold += cost
 		return _err("BENCH_FULL")
+	if pid == 0:
+		MatchLog.log_event("购买", "%s -%d金 剩%d金" % [String(registry.units[def_id]["name"]), cost, p.gold])
 	return _ok({"uid": uid})
 
 func sell_unit(pid: int, uid: String) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	if not p.units.has(uid):
 		return _err("UNIT_NOT_FOUND")
+	# 战斗期不可出售场上棋子
+	if phase != Phase.PREPARATION and p.find_unit_slot(uid)["where"] == "board":
+		return _err("UNIT_IN_BATTLE")
 	var inst: UnitInstance = p.units[uid]
 	var cost: int = int(registry.units[inst.def_id]["cost"])
 	var price: int = cost
@@ -421,11 +441,15 @@ func sell_unit(pid: int, uid: String) -> Dictionary:
 	p.units.erase(uid)
 	pool.give_back(inst.def_id, cards)
 	p.gold = mini(p.gold + price, int(rules["gold_cap"]))
+	if pid == 0:
+		MatchLog.log_event("出售", "%s %d★ +%d金 剩%d金" % [String(registry.units[inst.def_id]["name"]), inst.star, price, p.gold])
 	return _ok()
 
 # ---------------------------------------------------------------- 合成（T13）
 
 func _try_merge(p: PlayerState, def_id: String) -> void:
+	# 注意：战斗期买入第 3 张同名牌触发合成时，会吸收场上同名棋子（UNIT_IN_BATTLE 的合成例外，
+	# 自走棋惯例）；战斗结果不受影响，因开打前已冻结 last_board_snapshot。
 	for star: int in [1, 2]:
 		var same: Array[String] = p.count_same(def_id, star)
 		if same.size() >= 3:
@@ -450,6 +474,8 @@ func _try_merge(p: PlayerState, def_id: String) -> void:
 					p.bench[slot["key"]] = ""
 				p.units.erase(uid)
 			keep_inst.star += 1
+			if p.player_id == 0:
+				MatchLog.log_event("升星", "%s 升至 %d★" % [String(registry.units[def_id]["name"]), keep_inst.star])
 			_try_merge(p, def_id)  # 级联合成
 			return
 
@@ -492,7 +518,7 @@ func _pick_keep(p: PlayerState, uids: Array[String]) -> String:
 
 ## to: {"where": "board"/"bench", "key": hex_key 或 bench index}
 func move_unit(pid: int, uid: String, to: Dictionary) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	if not p.units.has(uid):
@@ -500,6 +526,9 @@ func move_unit(pid: int, uid: String, to: Dictionary) -> Dictionary:
 	var from: Dictionary = p.find_unit_slot(uid)
 	if from["where"] == "none":
 		return _err("UNIT_NOT_FOUND")
+	# 战斗期仅允许备战席内换位，不可动场上棋子或上/下阵
+	if phase != Phase.PREPARATION and (from["where"] != "bench" or String(to["where"]) != "bench"):
+		return _err("UNIT_IN_BATTLE")
 	if to["where"] == "board":
 		var cell: int = int(to["key"])
 		var row: int = Hex.row_of(cell)
@@ -547,7 +576,7 @@ func move_unit(pid: int, uid: String, to: Dictionary) -> Dictionary:
 	return _err("INVALID_BOARD_CELL")
 
 func equip_item(pid: int, item_uid: String, unit_uid: String) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	if not p.item_bag.has(item_uid):
@@ -572,7 +601,7 @@ func equip_item(pid: int, item_uid: String, unit_uid: String) -> Dictionary:
 	return _ok()
 
 func unequip_item(pid: int, item_uid: String) -> Dictionary:
-	if phase != Phase.PREPARATION:
+	if not _econ_phase_ok():
 		return _err("INVALID_PHASE")
 	var p: PlayerState = players[pid]
 	for uid: String in p.all_unit_uids():
@@ -851,6 +880,19 @@ func _resolve_results() -> void:
 		_apply_post_battle_cores(pa, report, true)
 		if not is_ghost:
 			_apply_post_battle_cores(players[b_pid], report, false)
+		# 对局日志：每场战斗结果与扣血
+		var b_name: String = players[b_pid].display_name + ("(幽灵)" if is_ghost else "")
+		var outcome: String = "平局"
+		if winner == 0:
+			outcome = pa.display_name + " 胜"
+		elif winner == 1:
+			outcome = b_name + " 胜"
+		var dmg_note: String = ""
+		if winner == 0 and not is_ghost:
+			dmg_note = "，%s -%d血→%d" % [players[b_pid].display_name, int(last_results[b_pid]["dmg"]), players[b_pid].health]
+		elif winner == 1:
+			dmg_note = "，%s -%d血→%d" % [pa.display_name, int(last_results[a_pid]["dmg"]), pa.health]
+		MatchLog.log_event("战斗", "%s vs %s → %s%s" % [pa.display_name, b_name, outcome, dmg_note])
 	_check_eliminations()
 
 func _apply_battle_outcome(p: PlayerState, win: bool, damage: int, is_ghost: bool, draw: bool = false) -> void:
@@ -893,6 +935,7 @@ func _check_eliminations() -> void:
 		p.eliminated = true
 		p.eliminated_round = round_index
 		rankings.push_front(p.player_id)
+		MatchLog.log_event("淘汰", "%s 于回合%d 出局" % [p.display_name, round_index])
 		# 单位归还卡池
 		for uid: String in p.all_unit_uids():
 			var inst: UnitInstance = p.units[uid]
@@ -917,6 +960,10 @@ func _check_eliminations() -> void:
 		phase = Phase.GAME_OVER
 		if alive.size() == 1 and not rankings.has(alive[0].player_id):
 			rankings.push_front(alive[0].player_id)
+		var rank_names: Array[String] = []
+		for rpid: int in rankings:
+			rank_names.append(players[rpid].display_name)
+		MatchLog.log_event("终局", "回合%d 名次：%s" % [round_index, " > ".join(rank_names)])
 
 func is_game_over() -> bool:
 	return phase == Phase.GAME_OVER

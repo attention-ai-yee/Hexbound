@@ -10,4 +10,9 @@ _*.ps1
 _*.log
 _*.png
 _*.txt
+_*.import
 .qoder-proc-check.ps1
+check_crash.ps1
+
+# 本地启动脚本（含绝对路径，不入库；可移植版见 tools/run.ps1）
+tools/launch_game.ps1
